@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>$ cat VAE.txt</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'IBM Plex Mono', monospace;
+            background: linear-gradient(135deg, #f5f5dc 0%, #faf0e6 50%, #f0e68c 100%);
+            color: #2f4f2f;
+            line-height: 1.7;
+            padding: 20px;
+            min-height: 100vh;
+            background-image:
+                repeating-linear-gradient(0deg,
+                    transparent,
+                    transparent 24px,
+                    rgba(139, 69, 19, 0.1) 25px);
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fffaf0;
+            border: 3px solid #8b4513;
+            border-radius: 0;
+            padding: 40px;
+            box-shadow:
+                0 0 0 1px #d2b48c,
+                5px 5px 15px rgba(139, 69, 19, 0.3);
+            position: relative;
+        }
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 30px;
+            background: repeating-linear-gradient(90deg,
+                    #8b4513 0px,
+                    #8b4513 1px,
+                    transparent 1px,
+                    transparent 20px);
+        }
+
+        .perforation {
+            position: absolute;
+            left: -10px;
+            top: 40px;
+            bottom: 40px;
+            width: 20px;
+            background: repeating-linear-gradient(0deg,
+                    #fffaf0 0px,
+                    #fffaf0 8px,
+                    transparent 8px,
+                    transparent 12px);
+            border-radius: 10px;
+        }
+
+        .hole-punch {
+            position: absolute;
+            left: 25px;
+            width: 12px;
+            height: 12px;
+            background: #f5f5dc;
+            border-radius: 50%;
+            border: 1px solid #8b4513;
+        }
+
+        .hole-punch:nth-child(1) {
+            top: 80px;
+        }
+
+        .hole-punch:nth-child(2) {
+            top: 140px;
+        }
+
+        .hole-punch:nth-child(3) {
+            top: 200px;
+        }
+
+        .hole-punch:nth-child(4) {
+            top: 260px;
+        }
+
+        .hole-punch:nth-child(5) {
+            top: 320px;
+        }
+
+        .hole-punch:nth-child(6) {
+            top: 380px;
+        }
+
+        .hole-punch:nth-child(7) {
+            top: 440px;
+        }
+
+        .hole-punch:nth-child(8) {
+            top: 500px;
+        }
+
+        .terminal-header {
+            border-bottom: 2px solid #8b4513;
+            padding-bottom: 15px;
+            margin-bottom: 30px;
+            background: rgba(210, 180, 140, 0.1);
+            padding: 15px;
+            margin: -15px -15px 30px -15px;
+        }
+
+        .prompt {
+            color: #006400;
+            font-weight: 500;
+            font-size: 0.9em;
+            margin-bottom: 3px;
+        }
+
+        .back-link {
+            color: #8b4513;
+            text-decoration: none;
+            font-size: 0.9em;
+            margin-bottom: 25px;
+            display: inline-block;
+            padding: 8px 16px;
+            border: 2px solid #8b4513;
+            background: rgba(210, 180, 140, 0.2);
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .back-link:hover {
+            background: rgba(210, 180, 140, 0.4);
+            transform: translateX(-3px);
+        }
+
+        h1 {
+            color: #8b4513;
+            font-size: 2em;
+            margin-bottom: 15px;
+            font-weight: 700;
+            text-decoration: underline;
+            text-decoration-color: #d2b48c;
+            text-underline-offset: 8px;
+        }
+
+        .post-meta {
+            color: #a0522d;
+            font-size: 0.85em;
+            margin-bottom: 30px;
+            padding: 15px;
+            background: rgba(245, 245, 220, 0.4);
+            border: 1px dashed #8b4513;
+            border-left: 4px solid #d2b48c;
+            font-weight: 500;
+        }
+
+        .paper-divider {
+            height: 1px;
+            background: #8b4513;
+            margin: 25px 0;
+            position: relative;
+        }
+
+        .paper-divider::after {
+            content: '• • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • •';
+            position: absolute;
+            top: -8px;
+            left: 0;
+            right: 0;
+            background: #fffaf0;
+            text-align: center;
+            color: #8b4513;
+            font-size: 0.6em;
+            letter-spacing: 8px;
+        }
+
+        .post-content {
+            color: #2f4f2f;
+            line-height: 1.8;
+        }
+
+        .post-content p {
+            margin-bottom: 22px;
+            text-align: justify;
+        }
+
+        .post-content h2 {
+            color: #8b4513;
+            font-size: 1.4em;
+            margin: 35px 0 18px 0;
+            font-weight: 700;
+            border-bottom: 2px solid #d2b48c;
+            padding-bottom: 8px;
+        }
+
+        .post-content h3 {
+            color: #a0522d;
+            font-size: 1.2em;
+            margin: 28px 0 12px 0;
+            font-weight: 500;
+        }
+
+        .post-content code {
+            background: #f5f5dc;
+            color: #006400;
+            padding: 3px 6px;
+            border: 1px solid #d2b48c;
+            font-family: inherit;
+            font-weight: 500;
+        }
+
+        .post-content pre {
+            background: #f5f5dc;
+            border: 2px solid #8b4513;
+            padding: 20px;
+            margin: 25px 0;
+            overflow-x: auto;
+            color: #006400;
+            font-weight: 500;
+            box-shadow: inset 2px 2px 5px rgba(139, 69, 19, 0.1);
+        }
+
+        .post-content blockquote {
+            border-left: 4px solid #8b4513;
+            padding: 20px 25px;
+            margin: 25px 0;
+            background: rgba(210, 180, 140, 0.2);
+            color: #556b2f;
+            font-style: italic;
+            font-weight: 500;
+        }
+
+        .vintage-typewriter {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.85em;
+            background: #f5f5dc;
+            padding: 25px;
+            border: 3px double #8b4513;
+            margin: 30px 0;
+            text-align: center;
+            line-height: 1.3;
+            color: #2f4f2f;
+            position: relative;
+        }
+
+        .vintage-typewriter::before {
+            content: 'PRINTOUT';
+            position: absolute;
+            top: -12px;
+            left: 20px;
+            background: #fffaf0;
+            padding: 0 10px;
+            color: #8b4513;
+            font-size: 0.7em;
+            font-weight: 700;
+        }
+
+        .highlight {
+            background: #ffff99;
+            color: #8b4513;
+            padding: 2px 4px;
+            font-weight: 500;
+        }
+
+        .cursor {
+            animation: typeBlink 1s infinite;
+            color: #8b4513;
+        }
+
+        @keyframes typeBlink {
+            50% {
+                opacity: 0;
+            }
+        }
+
+        .footer {
+            margin-top: 45px;
+            padding-top: 25px;
+            border-top: 1px dashed #8b4513;
+            text-align: center;
+            color: #a0522d;
+            font-size: 0.85em;
+        }
+
+        .footer-decoration {
+            color: #d2b48c;
+            font-size: 1.2em;
+            margin: 10px 0;
+            letter-spacing: 4px;
+        }
+
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #8b4513;
+            color: #fffaf0;
+            padding: 8px 20px;
+            font-size: 0.8em;
+            font-weight: 500;
+            border-top: 2px solid #a0522d;
+        }
+
+        .vintage-stamp {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 80px;
+            height: 80px;
+            border: 3px solid #8b4513;
+            border-radius: 8px;
+            background: rgba(210, 180, 140, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #8b4513;
+            font-size: 0.6em;
+            font-weight: 700;
+            text-align: center;
+            transform: rotate(-8deg);
+            box-shadow: 2px 2px 5px rgba(139, 69, 19, 0.2);
+        }
+
+        .dot-matrix {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.7em;
+            letter-spacing: 1px;
+            line-height: 1.2;
+            color: #2f4f2f;
+        }
+
+        .inner {
+            width: 100%;
+            max-width: 600px;
+            height: 300px;
+            border: 1px solid #ccc;
+            overflow: hidden;
+        }
+
+        .inner img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            /* or 'cover' if you want it to fill and crop */
+            display: block;
+        }
+    </style>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+</head>
+
+<body>
+    <div class="container">
+        <div class="perforation"></div>
+        <div class="hole-punch"></div>
+        <div class="hole-punch"></div>
+        <div class="hole-punch"></div>
+        <div class="hole-punch"></div>
+        <div class="hole-punch"></div>
+        <div class="hole-punch"></div>
+        <div class="hole-punch"></div>
+        <div class="hole-punch"></div>
+
+        <div class="vintage-stamp">
+            FILE<br>
+            PRINTED<br>
+            JUN 20<br>
+            '25
+        </div>
+
+        <div class="terminal-header">
+            <div class="prompt">schatt@oldschool:~/journal$ cat dropout.txt</div>
+            <div class="prompt">Loading... ████████████████ 100%</div>
+        </div>
+
+        <a href="index.html" class="back-link">← cd .. [RETURN TO INDEX]</a>
+
+        <h1>Leave-Some-Neurons-Behind</h1>
+
+        <div class="post-meta">
+            FILE: dropout.txt | CREATED: June 20, 2025 09:15 AM | SIZE: 3,847 bytes | TYPE: UTF-8 Text Document
+        </div>
+
+        <div class="paper-divider"></div>
+
+        <div class="post-content">
+            <div class="vintage-typewriter">
+                <div class="dot-matrix">
+                    <pre>
+██╗   ██╗ █████╗ ███████╗    ███████╗██╗  ██╗██████╗ ██╗      █████╗ ██╗███╗   ██╗███████╗██████╗ 
+██║   ██║██╔══██╗██╔════╝    ██╔════╝╚██╗██╔╝██╔══██╗██║     ██╔══██╗██║████╗  ██║██╔════╝██╔══██╗
+██║   ██║███████║█████╗      █████╗   ╚███╔╝ ██████╔╝██║     ███████║██║██╔██╗ ██║█████╗  ██║  ██║
+╚██╗ ██╔╝██╔══██║██╔══╝      ██╔══╝   ██╔██╗ ██╔═══╝ ██║     ██╔══██║██║██║╚██╗██║██╔══╝  ██║  ██║
+ ╚████╔╝ ██║  ██║███████╗    ███████╗██╔╝ ██╗██║     ███████╗██║  ██║██║██║ ╚████║███████╗██████╔╝
+  ╚═══╝  ╚═╝  ╚═╝╚══════╝    ╚══════╝╚═╝  ╚═╝╚═╝     ╚══════╝╚═╝  ╚═╝╚═╝╚═╝  ╚═══╝╚══════╝╚═════╝
+                    </pre>
+                </div>
+            </div>
+
+
+            <p>In the noisy classroom of a neural network, Dropout plays the role of the unpredictable professor — one
+                who randomly sends half the students out for coffee breaks, mid-lecture. The goal? To make sure no
+                single student becomes too smart for their own good. Dropout doesn’t just reduce overfitting — it
+                teaches resilience. By deliberately "dropping out" neurons during training, we force the network to stop
+                relying on any single path to the answer. Think of it as intellectual redundancy, hardwired.</p>
+
+            <p>Imagine a neural network as a grand orchestra, each neuron a musician playing their part. Dropout is like
+                the conductor who randomly silences half the musicians during practice. The remaining musicians must
+                adapt, improvise, and still create beautiful music. This way, when the full orchestra plays together,
+                it’s more robust and harmonious.</p>
+
+
+            <h2>Motivation and Early Works</h2>
+
+            <span class="highlight"> But why did people want dropout? How did they even think of it? What was their
+                motivation?</span>
+
+            <p>Let us remember that deep Neural Networks can learn really complicated relationships between their inputs
+                and outputs. This makes them a superpower as they can learn... almost every relation.</p>
+
+            <p>But there is a catch. <span class="highlight">What if you have less training data ? Will you have a close
+                    approximation of the hypothesis function ?</span> (hypothesis function is the actual function that
+                causes the data distribution; NN tries to be as close to it as possible..)</p>
+
+            <p>Well the answer is NO. But why? It is because the model learns to
+                recognize sampling noise as a part of distribution data and begins to overfit.</p>
+
+            <p><span>But aren't there so many methods to prevent overfitting ?</span></p>
+
+            <p>There are several such ways, like: </p>
+            <p>
+            <ul>
+                <li>Stopping training as soon as validation accuracy begins to decrease.</li>
+                <li>Using L1 and L2 regularization.</li>
+                <li>Soft weight sharing.</li>
+            </ul>
+            </p>
+            <p><span class="highlight">Then why not use regularization methods above ? </span></p>
+
+            <p>This is due to issue of <b>co-adaptation</b>. In order to get the desired output, neurons can cheat by
+                learning
+                mutually dependent patterns. For example - Neuron A only fires if Neuron B does too. Together they
+                encode something complex, but separately they're useless.</p>
+            <p>This means that the model memorizes shortcuts, and does not generalize. </p>
+            <table
+                style="width:100%; border-collapse: collapse; font-family: 'IBM Plex Mono', monospace; font-size: 0.90em;">
+                <thead style="background-color: #f5f5dc; border-bottom: 2px solid #8b4513;">
+                    <tr>
+                        <th style="padding: 12px; text-align: left; border-right: 1px solid #d2b48c;">Technique</th>
+                        <th style="padding: 12px; text-align: left; border-right: 1px solid #d2b48c;">What it does</th>
+                        <th style="padding: 12px; text-align: left;">What it fails to address</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="border-bottom: 1px solid #deb887;">
+                        <td style="padding: 10px; font-weight: bold;">L2 (Ridge)</td>
+                        <td style="padding: 10px;">Penalizes large weights
+                            (<code>&sum; w<sub>i</sub><sup>2</sup></code>) to reduce overfitting</td>
+                        <td style="padding: 10px;">Doesn't prevent neurons from "collaborating" too tightly
+                            (co-adaptation)</td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid #deb887;">
+                        <td style="padding: 10px; font-weight: bold;">L1 (Lasso)</td>
+                        <td style="padding: 10px;">Encourages sparsity by driving some weights to zero</td>
+                        <td style="padding: 10px;">Still allows hidden units to rely on each other too much</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; font-weight: bold;">Both</td>
+                        <td style="padding: 10px;">Regularize individual <strong>weights</strong></td>
+                        <td style="padding: 10px;">Don't regularize <strong>dependencies between neurons</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p>Okay, so we need better ways than just regularization; enter <b> Bayesian Neural Nets. </b></p>
+
+            <blockquote>
+                <p>A Bayesian Neural Network (BNN) is a neural network that treats weights as probability distributions
+                    rather than fixed values. It brings the principles of Bayesian inference into deep learning,
+                    allowing the model to estimate uncertainty in predictions.</p>
+            </blockquote>
+
+            <p>The only problem that comes with it is its computational overhead. It requires far more forward passes,
+                as well as variational inferences for approximating the posterior. Basically, things ain't that simple
+                anymore.</p>
+
+            <p>Due to this, dropout stands as an effective way of regularization without co-adaptation.</p>
+
+            <p>Dropout simulates a given Neural net as an ensemble of different Neural nets with variable connections.
+                This enables it to have more robust and generalizable neurons.</p>
+
+            <img src="dropout_assets/dropout.png"
+                alt="Srivastava et al. Dropout: A Simple Way to Prevent Neural Networks from Overfitting" width="90%">
+
+
+            <p>Dropout prevents overfitting and provides a way of approximately combining exponentially many different
+                neural network architectures efficiently. The term “dropout” refers to dropping out units (hidden and
+                visible) in a neural network. By dropping a unit out, we mean temporarily removing it from the network,
+                along with all its incoming and outgoing connections. The choice of which one to remove is random.</p>
+
+            <h2>Model Description</h2>
+            <p>This section describes the dropout neural network model. Consider a neural network with \( L \) hidden
+                layers. Let \( l \in \{1, \dots, L\} \) index the hidden layers of the network. Let \( \mathbf{z}^{(l)}
+                \) denote the vector of inputs into layer \( l \), \( \mathbf{y}^{(l)} \) denote the vector of outputs
+                from layer \( l \) (\( \mathbf{y}^{(0)} = \mathbf{x} \) is the input). \( \mathbf{W}^{(l)} \) and \(
+                \mathbf{b}^{(l)} \) are the weights and biases at layer \( l \).</p>
+
+            <p>The feed-forward operation of a standard neural network can be described as (for \( l \in \{0, \dots,
+                L-1\} \) and any hidden unit \( i \)):</p>
+
+            \[
+            \begin{aligned}
+            z^{(l+1)}_i &= \mathbf{w}^{(l+1)}_i \cdot \mathbf{y}^{(l)} + b^{(l+1)}_i \\
+            y^{(l+1)}_i &= f(z^{(l+1)}_i)
+            \end{aligned}
+            \]
+
+            <p>where \( f \) is any activation function, for example, \( f(x) = \frac{1}{1 + \exp(-x)} \).</p>
+
+            <p>With dropout, the feed-forward operation becomes:</p>
+
+            \[
+            \begin{aligned}
+            r^{(l)}_j &\sim \text{Bernoulli}(p) \\
+            \tilde{\mathbf{y}}^{(l)} &= \mathbf{r}^{(l)} * \mathbf{y}^{(l)} \\
+            z^{(l+1)}_i &= \mathbf{w}^{(l+1)}_i \cdot \tilde{\mathbf{y}}^{(l)} + b^{(l+1)}_i \\
+            y^{(l+1)}_i &= f(z^{(l+1)}_i)
+            \end{aligned}
+            \]
+
+            <p>Here, \( * \) denotes an element-wise (Hadamard) product. For any layer \( l \), \( \mathbf{r}^{(l)} \)
+                is a vector of independent Bernoulli random variables, each of which has a probability \( p \) of being
+                1.</p>
+
+            <p>This vector is sampled and multiplied element-wise with the outputs of that layer, \( \mathbf{y}^{(l)}
+                \), to produce the thinned outputs \( \tilde{\mathbf{y}}^{(l)} \):</p>
+
+            \[
+            \tilde{\mathbf{y}}^{(l)} = \mathbf{r}^{(l)} * \mathbf{y}^{(l)}
+            \]
+
+            <p>The thinned outputs are then used as input to the next layer. This process is applied independently at
+                each layer. Effectively, this amounts to sampling a sub-network from the larger parent network for each
+                training example.</p>
+
+            <p>During learning, gradients of the loss function are backpropagated only through the sampled sub-network.
+            </p>
+
+            <p>At test time, no units are dropped. Instead, the outgoing weights are scaled by \( p \) to approximate
+                the expected output of the full ensemble. That is, for inference:</p>
+
+            \[
+            \mathbf{W}^{(l)}_{\text{test}} = p \cdot \mathbf{W}^{(l)}
+            \]
+
+            <p>The resulting deterministic neural network is then used for evaluation, without dropout applied.</p>
+
+            <img src="dropout_assets/compare.png"
+                alt="Srivastava et al. Dropout: A Simple Way to Prevent Neural Networks from Overfitting" width="90%">
+
+
+
+
+            <h3>So how do we backpropagate then?</h3>
+            <p>
+                Training a neural network with <span class="highlight">dropout</span> isn’t very different from training
+                standard networks using stochastic gradient descent (SGD). But here’s the twist: for each training
+                example in a mini-batch, a random subset of neurons is <strong>dropped out</strong> — temporarily
+                removed from the network during that forward and backward pass.
+            </p>
+
+            <p>
+                So instead of training the full network every time, you're training a randomly “<span
+                    class="highlight">thinned</span>” version of it. That means every example sees a slightly different
+                architecture.
+            </p>
+
+            <p>
+                During backpropagation, only the weights involved in the thinned network receive gradient updates.
+                Parameters that weren't used in the forward pass get a gradient of zero.
+            </p>
+
+            <p>
+                After computing gradients for all examples in the mini-batch, we average them just like in regular SGD.
+            </p>
+
+            <h3>Stabilizing Training</h3>
+            <p>
+                Several techniques still help when training with dropout:
+            </p>
+
+            <ul>
+                <li><strong>Momentum</strong> – speeds up convergence</li>
+                <li><strong>Learning rate decay</strong> – reduce the learning rate over time</li>
+                <li><strong>L2 regularization</strong> – discourages large weights</li>
+            </ul>
+
+            <h3>Max-Norm Regularization</h3>
+            <p>
+                A particularly effective trick with dropout is <span class="highlight">max-norm regularization</span>.
+            </p>
+
+            <blockquote>
+                For every hidden unit, ensure its incoming weight vector <code>w</code> satisfies: <br>
+                <code>||w||₂ ≤ c</code>
+            </blockquote>
+
+            <p>
+                If the norm exceeds <code>c</code>, it’s projected back onto a hypersphere of radius <code>c</code>.
+                This prevents weights from growing too large and becoming unstable.
+            </p>
+
+            <p>
+                This helps especially with:
+            </p>
+            <ul>
+                <li>Large learning rates (by keeping weights bounded)</li>
+                <li>Dropout noise (by making the network more robust)</li>
+            </ul>
+
+            <p>
+                As the learning rate decays, training settles down and converges to a stable solution — like letting the
+                network explore freely early on, then guiding it to land somewhere meaningful.
+            </p>
+
+            <p>
+                Even without dropout, max-norm alone often helps deep networks — but together, they work even better.
+            </p>
+        </div>
+
+        <h2>Dropout from Scratch in PyTorch</h2>
+
+        <pre><code class="language-python">
+        import torch
+        import torch.nn as nn
+        import torch.nn.functional as F
+
+        class DropoutLayer(nn.Module):
+            def __init__(self, p: float):
+                super().__init__()
+                self.p = p
+
+            def forward(self, x):
+                if not self.training:
+                    return x
+                mask = (torch.rand_like(x) &lt; self.p).float().detach()
+                return (x * mask) / self.p
+
+        class MiniDropoutNet(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.fc1 = nn.Linear(784, 256)
+                self.dropout1 = DropoutLayer(p=0.5)
+                self.fc2 = nn.Linear(256, 128)
+                self.dropout2 = DropoutLayer(p=0.5)
+                self.fc3 = nn.Linear(128, 10)
+
+            def forward(self, x):
+                x = F.relu(self.fc1(x))
+                x = self.dropout1(x)
+                x = F.relu(self.fc2(x))
+                x = self.dropout2(x)
+                return self.fc3(x)
+</code></pre>
+
+        <h2>Test-Time Dropout Scaling</h2>
+
+        <p>During <strong>training</strong>, we apply dropout using a Bernoulli mask <code>r</code> sampled with
+            probability <code>p</code>. This drops random units without any scaling:</p>
+
+<pre><code>
+            # Training-time dropout
+            mask = (torch.rand_like(y) &lt; p).float()
+            y_dropout = y * mask
+</code></pre>
+
+        <p>During <strong>test time</strong>, we no longer drop units. Instead, we <em>scale the weights</em> by
+            <code>p</code> to approximate the expected output:</p>
+
+<pre><code>
+            # Test-time weight scaling
+            for layer in model.modules():
+                if isinstance(layer, torch.nn.Linear):
+                    layer.weight.data *= p
+</code></pre>
+
+        <p>Alternatively, if you want to do this once before evaluation, define:</p>
+
+<pre><code>
+            def apply_test_scaling(model, p):
+                for layer in model.modules():
+                    if isinstance(layer, torch.nn.Linear):
+                        layer.weight.data = layer.weight.data * p
+</code></pre>
+
+        <p>This follows the original dropout paper's <strong>Strategy B</strong>: no dropout at test time, but scale
+            weights to preserve the expected activation magnitudes.</p>
+    </div>
+
+    <div class="paper-divider"></div>
+
+    <div class="footer">
+        <div class="footer-decoration">◦ ◦ ◦ ◦ ◦ ◦ ◦ ◦ ◦ ◦ ◦</div>
+        <p class="prompt">schatt@oldschool:~/journal$ <span class="cursor">█</span></p>
+        <div class="footer-decoration">◦ ◦ ◦ ◦ ◦ ◦ ◦ ◦ ◦ ◦ ◦</div>
+    </div>
+    </div>
+
+    <div class="status-bar">
+        COMPLETE | FILE SAVED | PRINT SUCCESSFUL
+    </div>
+</body>
+
+</html>

@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>$ cat layernorm_V_batchnorm.txt</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'IBM Plex Mono', monospace;
+            background: linear-gradient(135deg, #f5f5dc 0%, #faf0e6 50%, #f0e68c 100%);
+            color: #2f4f2f;
+            line-height: 1.7;
+            padding: 20px;
+            min-height: 100vh;
+            background-image:
+                repeating-linear-gradient(0deg,
+                    transparent,
+                    transparent 24px,
+                    rgba(139, 69, 19, 0.1) 25px);
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fffaf0;
+            border: 3px solid #8b4513;
+            border-radius: 0;
+            padding: 40px;
+            box-shadow:
+                0 0 0 1px #d2b48c,
+                5px 5px 15px rgba(139, 69, 19, 0.3);
+            position: relative;
+        }
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 30px;
+            background: repeating-linear-gradient(90deg,
+                    #8b4513 0px,
+                    #8b4513 1px,
+                    transparent 1px,
+                    transparent 20px);
+        }
+
+        .perforation {
+            position: absolute;
+            left: -10px;
+            top: 40px;
+            bottom: 40px;
+            width: 20px;
+            background: repeating-linear-gradient(0deg,
+                    #fffaf0 0px,
+                    #fffaf0 8px,
+                    transparent 8px,
+                    transparent 12px);
+            border-radius: 10px;
+        }
+
+        .hole-punch {
+            position: absolute;
+            left: 25px;
+            width: 12px;
+            height: 12px;
+            background: #f5f5dc;
+            border-radius: 50%;
+            border: 1px solid #8b4513;
+        }
+
+        .hole-punch:nth-child(1) {
+            top: 80px;
+        }
+
+        .hole-punch:nth-child(2) {
+            top: 140px;
+        }
+
+        .hole-punch:nth-child(3) {
+            top: 200px;
+        }
+
+        .hole-punch:nth-child(4) {
+            top: 260px;
+        }
+
+        .hole-punch:nth-child(5) {
+            top: 320px;
+        }
+
+        .hole-punch:nth-child(6) {
+            top: 380px;
+        }
+
+        .hole-punch:nth-child(7) {
+            top: 440px;
+        }
+
+        .hole-punch:nth-child(8) {
+            top: 500px;
+        }
+
+        .terminal-header {
+            border-bottom: 2px solid #8b4513;
+            padding-bottom: 15px;
+            margin-bottom: 30px;
+            background: rgba(210, 180, 140, 0.1);
+            padding: 15px;
+            margin: -15px -15px 30px -15px;
+        }
+
+        .prompt {
+            color: #006400;
+            font-weight: 500;
+            font-size: 0.9em;
+            margin-bottom: 3px;
+        }
+
+        .back-link {
+            color: #8b4513;
+            text-decoration: none;
+            font-size: 0.9em;
+            margin-bottom: 25px;
+            display: inline-block;
+            padding: 8px 16px;
+            border: 2px solid #8b4513;
+            background: rgba(210, 180, 140, 0.2);
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .back-link:hover {
+            background: rgba(210, 180, 140, 0.4);
+            transform: translateX(-3px);
+        }
+
+        h1 {
+            color: #8b4513;
+            font-size: 2em;
+            margin-bottom: 15px;
+            font-weight: 700;
+            text-decoration: underline;
+            text-decoration-color: #d2b48c;
+            text-underline-offset: 8px;
+        }
+
+        .post-meta {
+            color: #a0522d;
+            font-size: 0.85em;
+            margin-bottom: 30px;
+            padding: 15px;
+            background: rgba(245, 245, 220, 0.4);
+            border: 1px dashed #8b4513;
+            border-left: 4px solid #d2b48c;
+            font-weight: 500;
+        }
+
+        .paper-divider {
+            height: 1px;
+            background: #8b4513;
+            margin: 25px 0;
+            position: relative;
+        }
+
+        .paper-divider::after {
+            content: '• • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • • •';
+            position: absolute;
+            top: -8px;
+            left: 0;
+            right: 0;
+            background: #fffaf0;
+            text-align: center;
+            color: #8b4513;
+            font-size: 0.6em;
+            letter-spacing: 8px;
+        }
+
+        .post-content {
+            color: #2f4f2f;
+            line-height: 1.8;
+        }
+
+        .post-content p {
+            margin-bottom: 22px;
+            text-align: justify;
+        }
+
+        .post-content h2 {
+            color: #8b4513;
+            font-size: 1.4em;
+            margin: 35px 0 18px 0;
+            font-weight: 700;
+            border-bottom: 2px solid #d2b48c;
+            padding-bottom: 8px;
+        }
+
+        .post-content h3 {
+            color: #a0522d;
+            font-size: 1.2em;
+            margin: 28px 0 12px 0;
+            font-weight: 500;
+        }
+
+        .post-content code {
+            background: #f5f5dc;
+            color: #006400;
+            padding: 3px 6px;
+            border: 1px solid #d2b48c;
+            font-family: inherit;
+            font-weight: 500;
+        }
+
+        .post-content pre {
+            background: #f5f5dc;
+            border: 2px solid #8b4513;
+            padding: 20px;
+            margin: 25px 0;
+            overflow-x: auto;
+            color: #006400;
+            font-weight: 500;
+            box-shadow: inset 2px 2px 5px rgba(139, 69, 19, 0.1);
+        }
+
+        .post-content blockquote {
+            border-left: 4px solid #8b4513;
+            padding: 20px 25px;
+            margin: 25px 0;
+            background: rgba(210, 180, 140, 0.2);
+            color: #556b2f;
+            font-style: italic;
+            font-weight: 500;
+        }
+
+        .vintage-typewriter {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.85em;
+            background: #f5f5dc;
+            padding: 25px;
+            border: 3px double #8b4513;
+            margin: 30px 0;
+            text-align: center;
+            line-height: 1.3;
+            color: #2f4f2f;
+            position: relative;
+        }
+
+        .vintage-typewriter::before {
+            content: 'PRINTOUT';
+            position: absolute;
+            top: -12px;
+            left: 20px;
+            background: #fffaf0;
+            padding: 0 10px;
+            color: #8b4513;
+            font-size: 0.7em;
+            font-weight: 700;
+        }
+
+        .highlight {
+            background: #ffff99;
+            color: #8b4513;
+            padding: 2px 4px;
+            font-weight: 500;
+        }
+
+        .cursor {
+            animation: typeBlink 1s infinite;
+            color: #8b4513;
+        }
+
+        @keyframes typeBlink {
+            50% {
+                opacity: 0;
+            }
+        }
+
+        .footer {
+            margin-top: 45px;
+            padding-top: 25px;
+            border-top: 1px dashed #8b4513;
+            text-align: center;
+            color: #a0522d;
+            font-size: 0.85em;
+        }
+
+        .footer-decoration {
+            color: #d2b48c;
+            font-size: 1.2em;
+            margin: 10px 0;
+            letter-spacing: 4px;
+        }
+
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #8b4513;
+            color: #fffaf0;
+            padding: 8px 20px;
+            font-size: 0.8em;
+            font-weight: 500;
+            border-top: 2px solid #a0522d;
+        }
+
+        .vintage-stamp {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 80px;
+            height: 80px;
+            border: 3px solid #8b4513;
+            border-radius: 8px;
+            background: rgba(210, 180, 140, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #8b4513;
+            font-size: 0.6em;
+            font-weight: 700;
+            text-align: center;
+            transform: rotate(-8deg);
+            box-shadow: 2px 2px 5px rgba(139, 69, 19, 0.2);
+        }
+
+        .dot-matrix {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.7em;
+            letter-spacing: 1px;
+            line-height: 1.2;
+            color: #2f4f2f;
+        }
+
+        .inner {
+            width: 100%;
+            max-width: 600px;
+            height: 300px;
+            border: 1px solid #ccc;
+            overflow: hidden;
+        }
+
+        .inner img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            /* or 'cover' if you want it to fill and crop */
+            display: block;
+        }
+    </style>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+</head>
+
+<body>
+    <div class="container">
+        <div class="perforation"></div>
+        <div class="hole-punch"></div>
+        <div class="hole-punch"></div>
+        <div class="hole-punch"></div>
+        <div class="hole-punch"></div>
+        <div class="hole-punch"></div>
+        <div class="hole-punch"></div>
+        <div class="hole-punch"></div>
+        <div class="hole-punch"></div>
+
+        <div class="vintage-stamp">
+            FILE<br>
+            PRINTED<br>
+            JUN 20<br>
+            '25
+        </div>
+
+        <div class="terminal-header">
+            <div class="prompt">schatt@oldschool:~/journal$ cat layernorm_V_batchnorm.txt</div>
+            <div class="prompt">Loading... ████████████████ 100%</div>
+        </div>
+
+        <a href="index.html" class="back-link">← cd .. [RETURN TO INDEX]</a>
+
+        <h1>Standardize the chaos.</h1>
+
+        <div class="post-meta">
+            FILE: layernorm_V_batchnorm.txt | CREATED: June 20, 2025 09:15 AM | SIZE: 3,847 bytes | TYPE: UTF-8 Text Document
+        </div>
+
+        <div class="paper-divider"></div>
+
+        <div class="post-content">
+            <div class="vintage-typewriter">
+                <div class="dot-matrix">
+                    <pre>
+██╗      █████╗ ██╗   ██╗███████╗██████╗ ███╗   ██╗ ██████╗ ██████╗ ███╗   ███╗
+██║     ██╔══██╗╚██╗ ██╔╝██╔════╝██╔══██╗████╗  ██║██╔═══██╗██╔══██╗████╗ ████║
+██║     ███████║ ╚████╔╝ █████╗  ██████╔╝██╔██╗ ██║██║   ██║██████╔╝██╔████╔██║
+██║     ██╔══██║  ╚██╔╝  ██╔══╝  ██╔══██╗██║╚██╗██║██║   ██║██╔══██╗██║╚██╔╝██║
+███████╗██║  ██║   ██║   ███████╗██║  ██║██║ ╚████║╚██████╔╝██║  ██║██║ ╚═╝ ██║
+╚══════╝╚═╝  ╚═╝   ╚═╝   ╚══════╝╚═╝  ╚═╝╚═╝  ╚═══╝ ╚═════╝ ╚═╝  ╚═╝╚═╝     ╚═╝
+
+██╗   ██╗███████╗
+██║   ██║██╔════╝
+██║   ██║███████╗
+╚██╗ ██╔╝╚════██║
+ ╚████╔╝ ███████║
+  ╚═══╝  ╚══════╝
+
+██████╗  █████╗ ████████╗ ██████╗██╗  ██╗███╗   ██╗ ██████╗ ██████╗ ███╗   ███╗
+██╔══██╗██╔══██╗╚══██╔══╝██╔════╝██║  ██║████╗  ██║██╔═══██╗██╔══██╗████╗ ████║
+██████╔╝███████║   ██║   ██║     ███████║██╔██╗ ██║██║   ██║██████╔╝██╔████╔██║
+██╔══██╗██╔══██║   ██║   ██║     ██╔══██║██║╚██╗██║██║   ██║██╔══██╗██║╚██╔╝██║
+██████╔╝██║  ██║   ██║   ╚██████╗██║  ██║██║ ╚████║╚██████╔╝██║  ██║██║ ╚═╝ ██║
+╚═════╝ ╚═╝  ╚═╝   ╚═╝    ╚═════╝╚═╝  ╚═╝╚═╝  ╚═══╝ ╚═════╝ ╚═╝  ╚═╝╚═╝     ╚═╝
+                    </pre>
+                </div>
+            </div>
+
+
+            <p>Every machine learning engineer has been there. You're three hours into debugging why your model won't
+                converge, your loss curve looks like a seismograph during an earthquake, and you're starting to question
+                your life choices. The culprit? Your activations are all over the place — some neurons firing like
+                they're on espresso, others barely whispering.</p>
+
+            <p>This is where normalization steps in, but not as some magical cure-all. BatchNorm and LayerNorm are more
+                like two different approaches to managing a chaotic group project. BatchNorm is the coordinator who
+                looks at what everyone else is doing and tries to bring some consistency across the team. LayerNorm is
+                the methodical one who focuses on getting each individual's work properly organized before moving
+                forward.</p>
+
+            <p>The choice between them isn't academic — it's practical. Pick wrong, and you'll spend your weekend
+                wondering why your transformer is acting like a broken calculator or why your CNN thinks every image is
+                a cat. Pick right, and training becomes the smooth, predictable process it should be.</p>
+
+
+
+            <h2>Motivation and Early Works</h2>
+
+
+            <p>Batch normalization was introduced primarily to address <strong>internal covariate shift</strong>, though
+                the full picture of why it works is more nuanced than originally thought.</p>
+
+            <h3>Internal Covariate Shift: The Original Motivation</h3>
+
+            <p>Internal covariate shift refers to the change in the distribution of layer inputs during training. Here's
+                what happens:</p>
+
+            <h3>The Problem</h3>
+            <p>As neural network parameters update during training, the distribution of inputs to each layer constantly
+                shifts. For example, if an early layer's weights change, all subsequent layers receive inputs with
+                different statistical properties than they had in previous iterations. This creates a moving target for
+                each layer - just as a layer starts to adapt to one input distribution, that distribution changes.</p>
+
+            <blockquote>"The training is complicated by the fact that the inputs in each layer are affected by the
+                parameters of the preceding layers - so that small changes to the network amplify as the network becomes
+                deeper."</blockquote>
+
+            <h3>Why This Matters</h3>
+            <p>Each layer must continuously readjust to these shifting input distributions, which can:</p>
+            <ul>
+                <li>Slow down training significantly</li>
+                <li>Require careful initialization and lower learning rates</li>
+                <li>Make the network sensitive to parameter changes</li>
+                <li>Cause gradients to become very small or very large</li>
+            </ul>
+
+            <h3>The Batch Normalization Solution</h3>
+            <p>By normalizing inputs to each layer to have zero mean and unit variance, batch normalization ensures that
+                regardless of how previous layers' parameters change, the current layer always receives inputs with a
+                consistent statistical distribution.</p>
+
+            <p>The normalization operation is: $$\frac{x - \mu}{\sigma}$$ where μ and σ are the batch mean and standard
+                deviation. The method then applies learnable parameters γ (scale) and β (shift) to maintain the
+                network's representational capacity.</p>
+
+            <p><span class="highlight">All this is cool, but why / how did they think of this ? </span></p>
+
+            <p>It was observed that the neurons output could be abysmally high / low that would produce saturated result
+                after passing through the activation function is found to be in the saturated regime. This means trouble
+                since we will require massive gradients to rebalance them.
+                If however we could ensure that the nonlinear output remains stable, then the optimizer will not get
+                stuck in a saturated regime, and training would accelerate.
+            </p>
+            <p>They make use of the fact that the network converges faster if the inputs are whitened - i.e. linearly
+                transformed to have zero mean and unit variance, and are decorrelated. </p>
+
+            <h2>Beyond Internal Covariate Shift: Additional Benefits</h2>
+
+            <p>Research has revealed that batch normalization provides several other crucial advantages:</p>
+
+            <h3>1. Smoothing the Loss Landscape</h3>
+            <p>Batch normalization makes the optimization landscape much smoother. This means gradients are more
+                predictable and stable, allowing for higher learning rates and more robust training. The loss function
+                becomes less sensitive to parameter initialization and changes.</p>
+
+            <h3>2. Gradient Flow Improvement</h3>
+            <p>BN has a beneficial effect on the gradient flow through the network, by reducing the dependence of
+                gradients on the scale of the parameters of their initial values.</p>
+
+            <h3>3. Regularization Effect</h3>
+            <p>Batch normalization introduces noise through the batch statistics (since each batch has slightly
+                different mean and variance). This stochastic element acts as a form of regularization, similar to
+                dropout, helping prevent overfitting.</p>
+
+            <h3>4. Reduced Sensitivity to Initialization</h3>
+            <p>Networks with batch normalization are much less sensitive to weight initialization schemes. You can often
+                use larger initial weights without destabilizing training.</p>
+
+            <h3>5. Faster Convergence</h3>
+            <p>The combination of smoother optimization and better gradient flow typically leads to faster convergence,
+                often requiring fewer epochs to reach good performance.</p>
+
+            <h2>The Nuanced Reality</h2>
+
+            <p>Interestingly, recent research suggests that the "internal covariate shift" explanation, while intuitive,
+                may not be the complete story. Studies have shown that batch normalization can be effective even when
+                internal covariate shift is artificially increased. The smoothing of the loss landscape appears to be a
+                more fundamental mechanism.</p>
+
+            <p>The technique works by fundamentally changing how information flows through the network during both
+                forward and backward passes, creating more stable and predictable training dynamics. This makes it one
+                of the most impactful innovations in deep learning, enabling the training of much deeper networks with
+                greater ease and reliability.</p>
+</body>
+
+<h3>3 Normalization via Mini-Batch Statistics</h3>
+
+<p>
+    Since the full whitening of each layer’s inputs is costly and not everywhere differentiable, we make two necessary
+    simplifications.
+    The first is that instead of whitening the features in layer inputs and outputs jointly, we will normalize each
+    scalar feature independently,
+    by making it have the mean of zero and the variance of 1. For a layer with <i>d</i>-dimensional input
+    \( \mathbf{x} = (x^{(1)} \ldots x^{(d)}) \), we will normalize each dimension
+</p>
+
+<p>
+    \[
+    \hat{x}^{(k)} = \frac{x^{(k)} - \mathbb{E}[x^{(k)}]}{\sqrt{\text{Var}[x^{(k)}]}}
+    \]
+</p>
+
+<p>
+    where the expectation and variance are computed over the training data set. As shown in
+    <a href="https://proceedings.neurips.cc/paper_files/paper/1998/file/093f65e080a295f8076b1c5722a46aa2-Paper.pdf"
+        target="_blank">LeCun et al., 1998b</a>,
+    such normalization speeds up convergence, even when the features are not decorrelated.
+</p>
+
+<p>
+    Note that simply normalizing each input of a layer may change what the layer can represent. For instance,
+    normalizing the inputs of a sigmoid would constrain them to the linear regime of the nonlinearity.
+    To address this, we make sure that the <i>transformation inserted in the network can represent the identity
+        transform</i>.
+</p>
+
+<p>
+    As the <b>Batch Normalizing Transform</b>, we present the BN transform in Algorithm 1. In the algorithm,
+    \( \epsilon \) is a constant added to the mini-batch variance for numerical stability.
+</p>
+
+<div style="border:1px solid #aaa; padding:1em; margin:1em 0;">
+    <b>Input:</b> Values of \( x \) over a mini-batch: \( \mathcal{B} = \{x_1 \ldots x_m\} \);<br>
+    <b>Parameters to be learned:</b> \( \gamma, \beta \)<br>
+    <b>Output:</b> \( \{y_i = \text{BN}_{\gamma,\beta}(x_i)\} \)
+    <p>
+        \[
+        \mu_\mathcal{B} \leftarrow \frac{1}{m} \sum_{i=1}^m x_i \quad \text{// mini-batch mean}
+        \]
+        \[
+        \sigma_\mathcal{B}^2 \leftarrow \frac{1}{m} \sum_{i=1}^m (x_i - \mu_\mathcal{B})^2 \quad \text{// mini-batch
+        variance}
+        \]
+        \[
+        \hat{x}_i \leftarrow \frac{x_i - \mu_\mathcal{B}}{\sqrt{\sigma_\mathcal{B}^2 + \epsilon}} \quad \text{//
+        normalize}
+        \]
+        \[
+        y_i \leftarrow \gamma \hat{x}_i + \beta = \text{BN}_{\gamma,\beta}(x_i) \quad \text{// scale and shift}
+        \]
+    </p>
+</div>
+
+<p><b>Algorithm 1:</b> Batch Normalizing Transform, applied to activation \( x \) over a mini-batch.</p>
+
+<p>
+    The BN transform can be added to a network to manipulate any activation. In the notation \( y =
+    \text{BN}_{\gamma,\beta}(x) \), we interpret the operation as normalizing the input \( x \) over the mini-batch,
+    followed by a learnable affine transformation with parameters \( \gamma \) and \( \beta \). These parameters allow the network
+    to preserve or re-learn the original distribution of activations if needed, ensuring that the transformation does not
+    limit the expressiveness of the model.
+</p>
+
+
+
+
+<div class="paper-divider"></div>
+
+<div class="footer">
+    <div class="footer-decoration">◦ ◦ ◦ ◦ ◦ ◦ ◦ ◦ ◦ ◦ ◦</div>
+    <p class="prompt">schatt@oldschool:~/journal$ <span class="cursor">█</span></p>
+    <div class="footer-decoration">◦ ◦ ◦ ◦ ◦ ◦ ◦ ◦ ◦ ◦ ◦</div>
+</div>
+</div>
+
+<div class="status-bar">
+    COMPLETE | FILE SAVED | PRINT SUCCESSFUL
+</div>
+</body>
+
+</html>
